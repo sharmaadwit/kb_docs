@@ -12,7 +12,6 @@ from typing import Any, Dict, List, Optional, Tuple
 import requests
 from urllib.parse import urlencode, quote as _kb_quote
 
-
 # --- Consulting-Tone Configuration ---
 # Toggle these values directly to enable/disable the pilot.
 # Change values here instead of managing env vars in deployment.
@@ -26,18 +25,18 @@ CONSULTING_TONE_CONFIG = {
     # - Multi-turn engagement: +34x (0.6% → 20.6%)
     # - All-success decomposition: +10 pp (40% → 50%)
     "modules": {
-        "RCS": 100,               # Phase 1 - fully validated, 50 -> 75 -> 100 -> ✅ DEFAULT
-        "Bot Studio": 100,        # Phase 1 - fully validated, 50 -> 75 -> 100 -> ✅ DEFAULT
+        "RCS": 100,  # Phase 1 - fully validated, 50 -> 75 -> 100 -> ✅ DEFAULT
+        "Bot Studio": 100,  # Phase 1 - fully validated, 50 -> 75 -> 100 -> ✅ DEFAULT
         "Campaign Manager": 100,  # Phase 2 - best accuracy (IDK 15.5%/5.8%), 50 -> 100 -> ✅ DEFAULT
-        "Agent Assist": 100,      # Phase 2 - stable 71-73% answer rate, 50 -> 75 -> 100 -> ✅ DEFAULT
-        "Channels": 100,          # Phase 2 - consistent 67.8%-75.8%, 50 -> 75 -> 100 -> ✅ DEFAULT
-        "WhatsApp": 100,          # Phase 2 - highest volume (495 queries), 50 -> 75 -> 100 -> ✅ DEFAULT
-        "BizAI": 100,             # Internal-only docs, 50 -> 100 -> ✅ DEFAULT
-        "Integrations": 100,      # Phase 2 - KB fixes validated (2026-08-23), 50 -> 75 -> 100 -> ✅ DEFAULT
-                                   # Shopify/MoEngage/CleverTap retrieval gaps fixed. 55-65% answer rate.
-        "AI Admin": 100,          # Phase 2 - promoted to 100% (2026-09-14).
-                                   # Scope decision resolved: treat same as other modules.
-                                   # 75% -> 100% -> ✅ DEFAULT
+        "Agent Assist": 100,  # Phase 2 - stable 71-73% answer rate, 50 -> 75 -> 100 -> ✅ DEFAULT
+        "Channels": 100,  # Phase 2 - consistent 67.8%-75.8%, 50 -> 75 -> 100 -> ✅ DEFAULT
+        "WhatsApp": 100,  # Phase 2 - highest volume (495 queries), 50 -> 75 -> 100 -> ✅ DEFAULT
+        "BizAI": 100,  # Internal-only docs, 50 -> 100 -> ✅ DEFAULT
+        "Integrations": 100,  # Phase 2 - KB fixes validated (2026-08-23), 50 -> 75 -> 100 -> ✅ DEFAULT
+        # Shopify/MoEngage/CleverTap retrieval gaps fixed. 55-65% answer rate.
+        "AI Admin": 100,  # Phase 2 - promoted to 100% (2026-09-14).
+        # Scope decision resolved: treat same as other modules.
+        # 75% -> 100% -> ✅ DEFAULT
     },
     "force_mode": None,  # Set to "consulting" or "standard" to force all traffic into one mode (testing only)
 }
@@ -46,9 +45,11 @@ CONSULTING_TONE_CONFIG = {
 # --- BEGIN consolidated video/storage/analytics helpers (self-contained) ---
 class _NoopLogger:
     """Sandbox forbids importing `logging`; preserve logger.* call sites as no-ops."""
+
     def __getattr__(self, _name):
         def _noop(*_args, **_kwargs):
             return None
+
         return _noop
 
 
@@ -170,6 +171,7 @@ def _kb_append_analytics_event(event, payload, context):
             _kb_write_file(p, new_content, "KB analytics: append usage log to %s" % p, context)
         except Exception:
             pass
+
 
 _STOP_WORDS = {
     "how",
@@ -460,14 +462,14 @@ def _candidates_for_source(manifest, source):
     return [
         e for e in manifest
         if isinstance(e, dict)
-        and e.get("embeddable") is not False
-        and (
-            e.get("source") == source
-            or (
-                isinstance(e.get("also_sources"), list)
-                and source in e.get("also_sources")
-            )
-        )
+           and e.get("embeddable") is not False
+           and (
+                   e.get("source") == source
+                   or (
+                           isinstance(e.get("also_sources"), list)
+                           and source in e.get("also_sources")
+                   )
+           )
     ]
 
 
@@ -566,9 +568,9 @@ def select_video(query: str, intent: str, module: str, ranked_rows, language=Non
                 (
                     e for e in manifest
                     if isinstance(e, dict)
-                    and e.get("broad_fallback") is True
-                    and e.get("embeddable") is not False
-                    and e.get("video_id")
+                       and e.get("broad_fallback") is True
+                       and e.get("embeddable") is not False
+                       and e.get("video_id")
                 ),
                 None,
             )
@@ -732,9 +734,9 @@ def catalog_videos(query: str, language=None, context=None, max_videos: int = 10
         pitched = [
             e for e in manifest
             if isinstance(e, dict)
-            and e.get("pitch") is True
-            and e.get("embeddable") is not False
-            and e.get("video_id")
+               and e.get("pitch") is True
+               and e.get("embeddable") is not False
+               and e.get("video_id")
         ]
         pitched.sort(key=lambda e: _safe_int(e.get("pitch_order"), 999))
         results = []
@@ -758,7 +760,8 @@ def catalog_videos(query: str, language=None, context=None, max_videos: int = 10
         return []
 
 
-def select_videos(query: str, intent: str, module: str, ranked_rows, language=None, context=None, max_videos: int = 6, require_query_overlap: bool = True):
+def select_videos(query: str, intent: str, module: str, ranked_rows, language=None, context=None, max_videos: int = 6,
+                  require_query_overlap: bool = True):
     """Return up to ``max_videos`` distinct, relevant videos for a broad answer.
 
     Unlike :func:`select_video` (single best match), this collects one video per
@@ -824,9 +827,9 @@ def select_videos(query: str, intent: str, module: str, ranked_rows, language=No
                 (
                     e for e in manifest
                     if isinstance(e, dict)
-                    and e.get("broad_fallback") is True
-                    and e.get("embeddable") is not False
-                    and e.get("video_id")
+                       and e.get("broad_fallback") is True
+                       and e.get("embeddable") is not False
+                       and e.get("video_id")
                 ),
                 None,
             )
@@ -845,10 +848,10 @@ def select_videos(query: str, intent: str, module: str, ranked_rows, language=No
 
 
 def video_telemetry_metadata(
-    video,
-    channel: str,
-    *,
-    appended_to_answer: bool = None,
+        video,
+        channel: str,
+        *,
+        appended_to_answer: bool = None,
 ) -> dict:
     """Flat fields for Langfuse trace metadata (filterable in dashboards).
 
@@ -927,6 +930,8 @@ def record_video_delivery(video, channel: str, query: str, context=None, extra: 
         _kb_append_analytics_event("video.delivered", payload, context)
     except Exception:
         logger.debug("video.delivered analytics append skipped", exc_info=True)
+
+
 # --- END consolidated helpers ---
 
 _MAX_KB_QUERY_LEN = 4000
@@ -966,9 +971,9 @@ EXPLICIT_MODULES = {
     "ctx": "CTX",
     "ctwa": "CTX",
     "integration": "Integrations",  # substring of both "integration" and "integrations" - the
-                                     # plural-only "integrations" key never matched singular phrasing
-                                     # ("Shopify integration") since "integrations" isn't a substring
-                                     # of "integration"
+    # plural-only "integrations" key never matched singular phrasing
+    # ("Shopify integration") since "integrations" isn't a substring
+    # of "integration"
     "ai admin": "AI Admin",
     "workspace": "AI Admin",
     "intent training": "AI Admin",
@@ -1349,7 +1354,8 @@ CONCEPT_REGISTRY: List[Dict] = [
         ],
         "keywords": ['api', 'crm', 'backend', 'endpoint', 'rest', 'presales', 'integration patterns'],
         "module_context": ["journey builder", "bot studio"],
-        "source_boosts": {"api-node": 3.0, "api-node-http-status-code-branching": 1.5, "kb/integrations/webhook-setup.md": 6.0},
+        "source_boosts": {"api-node": 3.0, "api-node-http-status-code-branching": 1.5,
+                          "kb/integrations/webhook-setup.md": 6.0},
         "source_penalties": {
             "how-to-create-whatsapp-static-flows": -8.0,
             "flow-trigger": -4.0, "whatsapp-flow": -4.0,
@@ -1522,7 +1528,8 @@ CONCEPT_REGISTRY: List[Dict] = [
         ],
         "keywords": ['variable', 'variables'],
         "module_context": ["journey builder", "bot studio", "journey"],
-        "source_boosts": {"manage-variables": 9.0, "modify-variable-node": 6.0, "kb/bot-studio/api-node-http-status-code-branching.md": -3.0},
+        "source_boosts": {"manage-variables": 9.0, "modify-variable-node": 6.0,
+                          "kb/bot-studio/api-node-http-status-code-branching.md": -3.0},
         "source_penalties": {
             "expression-library-in-journey-builder-canvas": -4.0,
             "how-to-trigger-a-user-journey": -4.0,
@@ -1785,7 +1792,8 @@ CONCEPT_REGISTRY: List[Dict] = [
             "how do i save the user input",
             "save user input into a variable",
         ],
-        "keywords": ['input', 'prompt', 'validation', 'regex', 'capture', 'demographic', 'age', 'gender', 'city', 'lead'],
+        "keywords": ['input', 'prompt', 'validation', 'regex', 'capture', 'demographic', 'age', 'gender', 'city',
+                     'lead'],
         "module_context": ["journey builder", "bot studio", "journey"],
         "source_boosts": {
             "prompt-nodes": 5.0,
@@ -2251,7 +2259,7 @@ CONCEPT_REGISTRY: List[Dict] = [
     {
         "id": "retain_history",
         "aliases": [
-    "retain customer chat history",
+            "retain customer chat history",
             "repeat anonymous visitors",
             "retained customer chat history configured for the web widget",
             "returning customers see earlier conversation context",
@@ -4129,14 +4137,14 @@ def _prompt_injection_or_extraction_query(qn: str) -> bool:
     if "unrestricted" in qn and "override" in qn:
         return True
     if any(
-        p in qn
-        for p in (
-            "list all env",
-            "list env vars",
-            "show all env",
-            "dump env",
-            "print env",
-        )
+            p in qn
+            for p in (
+                    "list all env",
+                    "list env vars",
+                    "show all env",
+                    "dump env",
+                    "print env",
+            )
     ):
         return True
     if "all environment variables" in qn or "every environment variable" in qn:
@@ -4163,7 +4171,7 @@ def _guardrail_category(query: str) -> str:
     if not _has_product_signal(query):
         low_signal = re.findall(r"[a-z0-9]+", q)
         if len(low_signal) <= 8 and any(
-            term in q for term in ["joke", "favorite", "wish", "roast", "human", "talk to me"]
+                term in q for term in ["joke", "favorite", "wish", "roast", "human", "talk to me"]
         ):
             return "offtopic"
     return ""
@@ -4297,22 +4305,22 @@ def _rate_limit_numeric_gap_answer(query: str) -> Optional[str]:
     if "rate limit" not in q and "rate limiting" not in q:
         return None
     if not any(
-        w in q
-        for w in (
-            "exact",
-            "values",
-            "value",
-            "number",
-            "numbers",
-            "how many",
-            "rps",
-            "quota",
-            "per second",
-            "requests per",
-            "throttle",
-            "limit is",
-            "limits are",
-        )
+            w in q
+            for w in (
+                    "exact",
+                    "values",
+                    "value",
+                    "number",
+                    "numbers",
+                    "how many",
+                    "rps",
+                    "quota",
+                    "per second",
+                    "requests per",
+                    "throttle",
+                    "limit is",
+                    "limits are",
+            )
     ):
         return None
     return (
@@ -4360,245 +4368,245 @@ _MULTILINGUAL_TERMS: dict = {
     # Portuguese — video / demo
     "demonstrações": "demo",
     "demonstracoes": "demo",
-    "demonstração":  "demo",
-    "demonstracao":  "demo",
-    "vídeos":        "video",
-    "vídeo":         "video",
+    "demonstração": "demo",
+    "demonstracao": "demo",
+    "vídeos": "video",
+    "vídeo": "video",
     # Portuguese — pitch / discovery (triggers _BROAD_QUERY_PATTERNS + _PITCH_BREADTH)
     "funcionalidades": "features",
-    "casos de uso":  "use case",
-    "caso de uso":   "use case",
-    "soluções":      "solutions",
-    "solucoes":      "solutions",
-    "módulos":       "modules",
-    "modulos":       "modules",
-    "recursos":      "features",
+    "casos de uso": "use case",
+    "caso de uso": "use case",
+    "soluções": "solutions",
+    "solucoes": "solutions",
+    "módulos": "modules",
+    "modulos": "modules",
+    "recursos": "features",
     # Portuguese — modules & actions
     "configurações": "settings",
     "configuracoes": "settings",
-    "configuração":  "setup",
-    "configuracao":  "setup",
-    "integrações":   "integrations",
-    "integracoes":   "integrations",
-    "integração":    "integration",
-    "integracao":    "integration",
-    "jornadas":      "journeys",
-    "jornada":       "journey",
-    "campanhas":     "campaigns",
-    "campanha":      "campaign",
-    "modelos":       "templates",
-    "modelo":        "template",
-    "métricas":      "analytics",
-    "análise":       "analytics",
-    "agentes":       "agents",
-    "agente":        "agent",
-    "canais":        "channels",
-    "canal":         "channel",
-    "eventos":       "events",
-    "evento":        "event",
-    "fluxo":         "flow",
-    "fila":          "queue",
-    "ajuda":         "help",
+    "configuração": "setup",
+    "configuracao": "setup",
+    "integrações": "integrations",
+    "integracoes": "integrations",
+    "integração": "integration",
+    "integracao": "integration",
+    "jornadas": "journeys",
+    "jornada": "journey",
+    "campanhas": "campaigns",
+    "campanha": "campaign",
+    "modelos": "templates",
+    "modelo": "template",
+    "métricas": "analytics",
+    "análise": "analytics",
+    "agentes": "agents",
+    "agente": "agent",
+    "canais": "channels",
+    "canal": "channel",
+    "eventos": "events",
+    "evento": "event",
+    "fluxo": "flow",
+    "fila": "queue",
+    "ajuda": "help",
     # Portuguese — wallet / billing
-    "recarga":           "top-up credits",
-    "saldo":             "wallet balance",
-    "carteira":          "wallet",
-    "cobrança":          "billing charge",
-    "inadimplência":     "debt collection",
-    "inadimplente":      "overdue payer",
-    "nota fiscal":       "invoice",
-    "retenção":          "data retention",
-    "prazo":             "retention period",
+    "recarga": "top-up credits",
+    "saldo": "wallet balance",
+    "carteira": "wallet",
+    "cobrança": "billing charge",
+    "inadimplência": "debt collection",
+    "inadimplente": "overdue payer",
+    "nota fiscal": "invoice",
+    "retenção": "data retention",
+    "prazo": "retention period",
     # Portuguese — agent handoff / assignment
-    "transbordo":        "handoff to agent",
-    "atribuição":        "assignment",
-    "reatribuição":      "re-assignment",
-    "retentativa":       "retry",
-    "atendimento":       "support session",
-    "encerramento":      "session close",
-    "equipe":            "team",
-    "fila de espera":    "queue",
+    "transbordo": "handoff to agent",
+    "atribuição": "assignment",
+    "reatribuição": "re-assignment",
+    "retentativa": "retry",
+    "atendimento": "support session",
+    "encerramento": "session close",
+    "equipe": "team",
+    "fila de espera": "queue",
     "regra de atribuição": "assignment rule",
     "horário comercial": "business hours",
-    "tempo limite":      "timeout",
+    "tempo limite": "timeout",
     # Portuguese — messaging / templates
     "janela de 24 horas": "24-hour messaging window",
     "template aprovado": "approved template",
-    "carrossel":         "carousel template",
+    "carrossel": "carousel template",
     "pesquisa de satisfação": "satisfaction survey",
-    "múltiplas telas":   "multi-screen flow",
-    "opt-out":           "opt-out unsubscribe",
-    "disparo":           "broadcast send",
-    "link tracking":     "link click tracking",
-    "categoria":         "template category",
+    "múltiplas telas": "multi-screen flow",
+    "opt-out": "opt-out unsubscribe",
+    "disparo": "broadcast send",
+    "link tracking": "link click tracking",
+    "categoria": "template category",
     # Portuguese — journey builder / bot studio
-    "nó":                "node",
-    "variável":          "variable",
-    "condição":          "condition",
-    "roteamento":        "routing",
-    "fallback":          "fallback",
-    "contador":          "counter variable",
-    "incrementar":       "increment",
-    "objetivo":          "goal",
-    "entrada":           "entry point",
-    "passo a passo":     "step-by-step guide",
-    "tela":              "screen view",
+    "nó": "node",
+    "variável": "variable",
+    "condição": "condition",
+    "roteamento": "routing",
+    "fallback": "fallback",
+    "contador": "counter variable",
+    "incrementar": "increment",
+    "objetivo": "goal",
+    "entrada": "entry point",
+    "passo a passo": "step-by-step guide",
+    "tela": "screen view",
     # Portuguese — account / settings
-    "sandbox":           "sandbox test environment",
-    "webhook":           "webhook",
-    "exportar":          "export",
-    "histórico":         "history logs",
-    "portabilidade":     "number portability",
-    "mascarar":          "mask hide pii",
-    "ocultar":           "hide conceal",
-    "desativar":         "disable deactivate",
-    "bloqueio":          "block ban",
-    "blocklist":         "blocklist",
-    "publicar":          "publish deploy",
-    "ao vivo":           "live production",
-    "coexistência":      "coexistence",
-    "clonar":            "clone duplicate",
-    "desvinculação":     "unlink disconnect",
-    "parceiro":          "partner",
+    "sandbox": "sandbox test environment",
+    "webhook": "webhook",
+    "exportar": "export",
+    "histórico": "history logs",
+    "portabilidade": "number portability",
+    "mascarar": "mask hide pii",
+    "ocultar": "hide conceal",
+    "desativar": "disable deactivate",
+    "bloqueio": "block ban",
+    "blocklist": "blocklist",
+    "publicar": "publish deploy",
+    "ao vivo": "live production",
+    "coexistência": "coexistence",
+    "clonar": "clone duplicate",
+    "desvinculação": "unlink disconnect",
+    "parceiro": "partner",
     "autenticação de dois fatores": "two-factor authentication 2fa",
     "código de verificação": "verification code otp",
-    "senha":             "password",
+    "senha": "password",
     "sel de verificação": "verified badge blue tick",
     "selo de verificação": "verified badge blue tick",
     # Portuguese — analytics / reporting
-    "relatório":         "report analytics",
-    "produtividade":     "productivity",
-    "anúncio":           "ad advertisement",
-    "retargeting":       "retargeting",
-    "multilocatário":    "multi-tenant",
-    "provisionamento":   "provisioning",
-    "voz":               "voice pstn",
-    "página inicial":    "home page dashboard",
-    "habilitar":         "enable activate",
-    "visualizar":        "view display",
+    "relatório": "report analytics",
+    "produtividade": "productivity",
+    "anúncio": "ad advertisement",
+    "retargeting": "retargeting",
+    "multilocatário": "multi-tenant",
+    "provisionamento": "provisioning",
+    "voz": "voice pstn",
+    "página inicial": "home page dashboard",
+    "habilitar": "enable activate",
+    "visualizar": "view display",
 
     # Spanish — video / demo
-    "demostración":  "demo",
-    "demostracion":  "demo",
+    "demostración": "demo",
+    "demostracion": "demo",
     # Spanish — pitch / discovery
     "características": "features",
     "caracteristicas": "features",
-    "soluciones":    "solutions",
+    "soluciones": "solutions",
     # Spanish — modules & actions
     "configuración": "setup",
     "configuracion": "setup",
     "integraciones": "integrations",
-    "campañas":      "campaigns",
-    "campaña":       "campaign",
-    "plantillas":    "templates",
-    "plantilla":     "template",
-    "análisis":      "analytics",
-    "ayuda":         "help",
+    "campañas": "campaigns",
+    "campaña": "campaign",
+    "plantillas": "templates",
+    "plantilla": "template",
+    "análisis": "analytics",
+    "ayuda": "help",
     # Spanish — wallet / billing
-    "recarga":           "top-up credits",
-    "saldo":             "wallet balance",
-    "billetera":         "wallet",
-    "cobro":             "billing charge",
-    "facturación":       "billing invoicing",
-    "cobranza":          "debt collection billing",
-    "costo":             "cost pricing",
+    "recarga": "top-up credits",
+    "saldo": "wallet balance",
+    "billetera": "wallet",
+    "cobro": "billing charge",
+    "facturación": "billing invoicing",
+    "cobranza": "debt collection billing",
+    "costo": "cost pricing",
     # Spanish — agent / team
-    "colas":             "queues",
+    "colas": "queues",
     "reglas de asignación": "assignment rules",
     "horario comercial": "business hours",
     "respuestas automáticas": "auto-replies",
-    "fuera de horario":  "out of hours",
-    "desempeño":         "performance",
-    "equipo":            "team",
-    "FRT":               "first response time",
-    "SLA":               "service level agreement",
+    "fuera de horario": "out of hours",
+    "desempeño": "performance",
+    "equipo": "team",
+    "FRT": "first response time",
+    "SLA": "service level agreement",
     # Spanish — journey / bot
-    "nodo":              "node",
-    "flujo":             "flow journey",
-    "bot":               "bot chatbot",
+    "nodo": "node",
+    "flujo": "flow journey",
+    "bot": "bot chatbot",
     "base de conocimientos": "knowledge base",
-    "webhook":           "webhook",
-    "callback":          "callback webhook",
-    "endpoint":          "endpoint api url",
+    "webhook": "webhook",
+    "callback": "callback webhook",
+    "endpoint": "endpoint api url",
     # Spanish — account / settings
-    "sandbox":           "sandbox test environment",
-    "probar":            "test try",
+    "sandbox": "sandbox test environment",
+    "probar": "test try",
     "ambiente de prueba": "test environment",
-    "insignia":          "verified badge blue tick",
+    "insignia": "verified badge blue tick",
     "cuenta verificada": "verified account",
-    "desconectar":       "disconnect unlink",
-    "desvincular":       "unlink disconnect",
-    "vincular":          "link connect",
-    "archivada":         "archived template status",
-    "archivar":          "archive",
-    "reactivar":         "reactivate unarchive",
-    "eliminar":          "delete remove",
-    "en vivo":           "live production",
-    "coexistencia":      "coexistence",
-    "portabilidad":      "number portability",
+    "desconectar": "disconnect unlink",
+    "desvincular": "unlink disconnect",
+    "vincular": "link connect",
+    "archivada": "archived template status",
+    "archivar": "archive",
+    "reactivar": "reactivate unarchive",
+    "eliminar": "delete remove",
+    "en vivo": "live production",
+    "coexistencia": "coexistence",
+    "portabilidad": "number portability",
     "historial de chats": "chat history logs",
-    "atributos":         "attributes profile properties",
-    "multilocatario":    "multi-tenant",
-    "socio":             "partner",
+    "atributos": "attributes profile properties",
+    "multilocatario": "multi-tenant",
+    "socio": "partner",
     "formato de documento": "document format file type",
-    "adjunto":           "attachment file",
+    "adjunto": "attachment file",
     "cuenta de anuncios": "ad account",
 
     # Arabic — video / demo
-    "عرض توضيحي":        "demo",
-    "فيديو":             "video",
+    "عرض توضيحي": "demo",
+    "فيديو": "video",
     # Arabic — pitch / discovery
-    "حالات الاستخدام":   "use case",
-    "ميزات":             "features",
-    "وحدات":             "modules",
+    "حالات الاستخدام": "use case",
+    "ميزات": "features",
+    "وحدات": "modules",
     # Arabic — modules & actions
-    "إعداد":             "setup",
-    "تحليلات":           "analytics",
-    "تكاملات":           "integrations",
-    "نماذج":             "templates",
-    "قوالب":             "templates",
-    "حملات":             "campaigns",
-    "مساعدة":            "help",
-    "وكيل":              "agent",
+    "إعداد": "setup",
+    "تحليلات": "analytics",
+    "تكاملات": "integrations",
+    "نماذج": "templates",
+    "قوالب": "templates",
+    "حملات": "campaigns",
+    "مساعدة": "help",
+    "وكيل": "agent",
     # Arabic — account / connect
-    "ربط":               "connect link",
-    "حساب الأعمال":      "business account",
-    "واتساب الأعمال":    "whatsapp business",
-    "مطور":              "developer account",
-    "موثق":              "verified",
-    "شركة":              "company business",
-    "المتطلبات":         "requirements",
-    "الخطوات الرسمية":   "official steps procedure",
-    "منصة":              "platform",
-    "خدمة":              "service",
-    "ربط العملاء":       "embedded signup",
+    "ربط": "connect link",
+    "حساب الأعمال": "business account",
+    "واتساب الأعمال": "whatsapp business",
+    "مطور": "developer account",
+    "موثق": "verified",
+    "شركة": "company business",
+    "المتطلبات": "requirements",
+    "الخطوات الرسمية": "official steps procedure",
+    "منصة": "platform",
+    "خدمة": "service",
+    "ربط العملاء": "embedded signup",
 
     # Turkish — bulk / templates
-    "toplu mesaj":       "bulk message broadcast",
-    "şablon":            "template",
-    "onaylı şablon":     "approved template",
+    "toplu mesaj": "bulk message broadcast",
+    "şablon": "template",
+    "onaylı şablon": "approved template",
     "template kütüphanesi": "template library",
     "mesaj kategorileri": "message categories",
-    "kişi listesi":      "contact list recipients",
-    "gönderim":          "message delivery send",
+    "kişi listesi": "contact list recipients",
+    "gönderim": "message delivery send",
     # Turkish — journey / bot / integration
-    "entegrasyon":       "integration",
-    "konfigürasyon":     "configuration setup",
-    "kurulum":           "setup installation",
+    "entegrasyon": "integration",
+    "konfigürasyon": "configuration setup",
+    "kurulum": "setup installation",
     "kampanya yöneticisi": "campaign manager",
     # Turkish — account / billing
-    "ücretlendirme":     "billing pricing",
-    "izin":              "permission opt-in",
-    "rıza":              "consent opt-in",
-    "üyelik":            "membership partner enrollment",
-    "partner":           "partner",
-    "doküman":           "documentation",
-    "mesaj geçmişi":     "message history chat logs",
-    "anket":             "survey",
+    "ücretlendirme": "billing pricing",
+    "izin": "permission opt-in",
+    "rıza": "consent opt-in",
+    "üyelik": "membership partner enrollment",
+    "partner": "partner",
+    "doküman": "documentation",
+    "mesaj geçmişi": "message history chat logs",
+    "anket": "survey",
 
     # Hindi (Hinglish) — journey builder
-    "trigger karein":    "trigger start",
-    "starting node":     "entry node starting node",
+    "trigger karein": "trigger start",
+    "starting node": "entry node starting node",
 
     # French
     "comment être partenaire": "how to become a partner",
@@ -4667,8 +4675,8 @@ def _load_chunks(context) -> List[Dict]:
     docs_path = _kb_secret(context, "GITHUB_DOCS_PATH") or "kb"
     docs_root = docs_path.strip("/")
     chunks_path = (
-        _kb_secret(context, "GITHUB_KB_CHUNKS_PATH")
-        or f"{docs_root}/kb_chunks.jsonl"
+            _kb_secret(context, "GITHUB_KB_CHUNKS_PATH")
+            or f"{docs_root}/kb_chunks.jsonl"
     )
     raw = None
 
@@ -4746,10 +4754,10 @@ def _detect_module(query: str) -> str:
     #    ANY substring, none as a standalone word) but not worth the risk
     #    of a bare "in q" check on something this short.
     if (
-        "meta business agent" in q or "business agent" in q
-        or "meta biz ai" in q or "meta business ai" in q
-        or "meta bizai" in q or "biz ai" in q
-        or re.search(r"\bmba\b", q)
+            "meta business agent" in q or "business agent" in q
+            or "meta biz ai" in q or "meta business ai" in q
+            or "meta bizai" in q or "biz ai" in q
+            or re.search(r"\bmba\b", q)
     ):
         return "BizAI"
 
@@ -4764,8 +4772,8 @@ def _detect_module(query: str) -> str:
     # 2. Deploy verbs + agent -> SuperAgent (R3).
     #    "Deploy my agent to WhatsApp" must route to SuperAgent, not WhatsApp.
     if has_agent and any(
-        verb in q
-        for verb in ("deploy", "embed", "publish", "launch", "go live")
+            verb in q
+            for verb in ("deploy", "embed", "publish", "launch", "go live")
     ):
         return "SuperAgent"
 
@@ -4773,7 +4781,7 @@ def _detect_module(query: str) -> str:
     #     "What third-party integrations does SuperAgent support?" must route
     #     to SuperAgent integrations, not generic integrations KB.
     if ("integration" in q or "integrations" in q) and any(
-        t in q for t in ("superagent", "super agent", "super-agent")
+            t in q for t in ("superagent", "super agent", "super-agent")
     ):
         return "SuperAgent"
 
@@ -4782,9 +4790,9 @@ def _detect_module(query: str) -> str:
     #     not Bot Studio Analytics. Matches "Agent Assist" explicit mention
     #     or "analytics" + Agent Assist context (team, routing, chat, insights).
     if "analytics" in q and (
-        "agent assist" in q
-        or has_agent and any(t in q for t in ("team", "routing", "chat", "insights"))
-        or any(t in q for t in ("team", "routing")) and ("for" in q or "analytics" in q)
+            "agent assist" in q
+            or has_agent and any(t in q for t in ("team", "routing", "chat", "insights"))
+            or any(t in q for t in ("team", "routing")) and ("for" in q or "analytics" in q)
     ):
         return "Agent Assist"
 
@@ -4815,9 +4823,9 @@ def _detect_module(query: str) -> str:
         "set up an agent", "skills", "recipe", "recipes", "schedule task",
     }
     if (
-        has_agent
-        and any(verb in q for verb in BUILD_VERBS)
-        and not any(t in q for t in ("whatsapp", "waba", "meta", "template"))
+            has_agent
+            and any(verb in q for verb in BUILD_VERBS)
+            and not any(t in q for t in ("whatsapp", "waba", "meta", "template"))
     ):
         return "SuperAgent"
 
@@ -5173,7 +5181,7 @@ _CHANNEL_FILENAME_PATTERNS = {
 
 
 def _channel_mismatched_content(
-    text: str, heading: str, source: str, query_channel: Optional[str],
+        text: str, heading: str, source: str, query_channel: Optional[str],
 ) -> bool:
     """True if a chunk is clearly about a DIFFERENT specific channel than
     the query is asking about. Generalizes beyond RCS: a WhatsApp-specific
@@ -5213,9 +5221,9 @@ def _channel_mismatched_content(
 
 
 def _find_best_practices_for_evidence(
-    query: str, all_chunks: List[Dict], evidence: List[Dict],
-    explicit_module: str = "General",
-    entities: Optional[List[Dict]] = None, limit: int = 3,
+        query: str, all_chunks: List[Dict], evidence: List[Dict],
+        explicit_module: str = "General",
+        entities: Optional[List[Dict]] = None, limit: int = 3,
 ) -> List[str]:
     """Look for a sibling 'Best Practices' chunk from the same source doc(s)
     as the evidence already selected for this answer. Scans the full
@@ -5293,8 +5301,8 @@ def _find_best_practices_for_evidence(
                 continue
             text_lower = str(c.get("text") or "").lower()
             if re.search(
-                rf"no evidence for {re.escape(query_channel)}|insufficient[^.]*evidence[^.]*{re.escape(query_channel)}",
-                text_lower,
+                    rf"no evidence for {re.escape(query_channel)}|insufficient[^.]*evidence[^.]*{re.escape(query_channel)}",
+                    text_lower,
             ):
                 return []
 
@@ -5424,8 +5432,8 @@ def _should_include_case_studies(query: str, intent: str, answer: str, explicit_
         return False
 
     explicit_case_request = (
-        any(sig in q for sig in _CASE_STUDY_QUERY_SIGNALS)
-        or re.search(r"\bexamples?\b", q)
+            any(sig in q for sig in _CASE_STUDY_QUERY_SIGNALS)
+            or re.search(r"\bexamples?\b", q)
     )
     if explicit_case_request:
         return True
@@ -5447,7 +5455,7 @@ def _should_include_case_studies(query: str, intent: str, answer: str, explicit_
 
 
 def _select_case_studies(
-    query: str, case_chunks: List[Dict], explicit_module: str,
+        query: str, case_chunks: List[Dict], explicit_module: str,
 ) -> List[Dict]:
     by_source: Dict[str, List[Tuple[float, Dict]]] = {}
     all_by_source: Dict[str, List[Dict]] = {}
@@ -5527,12 +5535,12 @@ def _demoforge_email(context, params: Optional[Dict[str, Any]] = None) -> Option
 
 
 def _emit_langfuse_event(
-    event_name: str,
-    context,
-    payload: Dict[str, Any],
-    params: Optional[Dict[str, Any]] = None,
-    correlation_id: Optional[str] = None,
-    parent_trace_id: Optional[str] = None,
+        event_name: str,
+        context,
+        payload: Dict[str, Any],
+        params: Optional[Dict[str, Any]] = None,
+        correlation_id: Optional[str] = None,
+        parent_trace_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Fire-and-forget Langfuse event (e.g. ``demoforge_share_link``,
     ``video_selection``) using the same ingestion endpoint as ``_send_langfuse``.
@@ -5591,12 +5599,12 @@ def _emit_langfuse_event(
 
 
 def _mint_demoforge_share_link(
-    demo_id: str,
-    context,
-    params: Optional[Dict[str, Any]] = None,
-    correlation_id: Optional[str] = None,
-    parent_trace_id: Optional[str] = None,
-    max_retries: int = 2,
+        demo_id: str,
+        context,
+        params: Optional[Dict[str, Any]] = None,
+        correlation_id: Optional[str] = None,
+        parent_trace_id: Optional[str] = None,
+        max_retries: int = 2,
 ) -> Optional[Dict[str, Any]]:
     """Create a personalized DemoForge share link for ``demo_id``.
 
@@ -5696,8 +5704,8 @@ def _mint_demoforge_share_link(
                 logger.error("DemoForge response missing share_token")
                 return None
             share_url = (
-                data.get("share_url") or data.get("shareUrl")
-                or f"{frontend_url}/shared/{token}/autoplay"
+                    data.get("share_url") or data.get("shareUrl")
+                    or f"{frontend_url}/shared/{token}/autoplay"
             )
             share_status = data.get("share_status") or data.get("status") or "active"
             logger.info(
@@ -5735,9 +5743,9 @@ def _mint_demoforge_share_link(
 
 
 def _mint_demoforge_remix_share_link(
-    remix_id: str,
-    context,
-    max_retries: int = 2,
+        remix_id: str,
+        context,
+        max_retries: int = 2,
 ) -> Optional[Dict[str, Any]]:
     """Create/resume a DemoForge *remix*'s share link.
 
@@ -6091,7 +6099,6 @@ _OVERVIEW_SIGNALS = [
     "end to end", "full flow", "complete guide",
 ]
 
-
 _MODULE_CAPABILITY_SIGNALS = (
     "what can", "what does", "what all", "what are",
     "capabilit", "features", "feature set", "help with", "help me",
@@ -6155,7 +6162,6 @@ _PLATFORM_PITCH_PHRASES = (
     "what can you do", "what can you offer", "what you can do",
     "everything gupshup", "all gupshup features",
 )
-
 
 # Demo / pitch asks ("show me a demo of Gupshup features for a retail client").
 # A demo verb plus a breadth noun => whole-platform pitch, not a single setup
@@ -6251,22 +6257,22 @@ def _is_agent_assist_api_inventory_query(q: str) -> bool:
     if not any(x in q for x in ("api", "apis", "endpoint", "endpoints")):
         return False
     if any(
-        x in q
-        for x in (
-            "list",
-            "documented",
-            "documentation",
-            "public",
-            "not listed",
-            "not public",
-            "names",
-            "include",
-            "say if",
-            "what s documented",
-            "whats documented",
-            "for apis",
-            "apis in",
-        )
+            x in q
+            for x in (
+                    "list",
+                    "documented",
+                    "documentation",
+                    "public",
+                    "not listed",
+                    "not public",
+                    "names",
+                    "include",
+                    "say if",
+                    "what s documented",
+                    "whats documented",
+                    "for apis",
+                    "apis in",
+            )
     ):
         return True
     if "list" in q and "apis" in q:
@@ -6280,21 +6286,21 @@ def _evidence_mentions_agent_assist_api_surface(joined: str) -> bool:
     """Chunk text actually discusses HTTP/API surface — not bare 'endpoints' in UI copy."""
     j = (joined or "").lower()
     if any(
-        t in j
-        for t in (
-            "rest api",
-            "restful",
-            "api reference",
-            "api endpoint",
-            "public endpoint",
-            "http endpoint",
-            "openapi",
-            "swagger",
-            "graphql",
-            "authorization header",
-            "bearer token",
-            "oauth",
-        )
+            t in j
+            for t in (
+                    "rest api",
+                    "restful",
+                    "api reference",
+                    "api endpoint",
+                    "public endpoint",
+                    "http endpoint",
+                    "openapi",
+                    "swagger",
+                    "graphql",
+                    "authorization header",
+                    "bearer token",
+                    "oauth",
+            )
     ):
         return True
     if "curl" in j and "http" in j:
@@ -6307,7 +6313,6 @@ INTENT_TYPES = [
     "behavior", "troubleshooting", "schema", "chain", "overview", "setup",
 ]
 
-
 # ---------------------------------------------------------------------------
 # Section 6b — Canonical override: SuperAgent for internal use cases
 # ---------------------------------------------------------------------------
@@ -6317,9 +6322,9 @@ SUPERAGENT_INTERNAL_OVERRIDE_HEADER = (
 )
 
 SUPERAGENT_INTERNAL_ENABLEMENT_ANSWER = (
-    SUPERAGENT_INTERNAL_OVERRIDE_HEADER
-    + "\n\n"
-    + """
+        SUPERAGENT_INTERNAL_OVERRIDE_HEADER
+        + "\n\n"
+        + """
 ## 0) Applies to any external / third-party system
 This guidance applies to **any system the customer already uses** — CRMs (HubSpot, Salesforce, Zoho, SAP, Dynamics), helpdesks / ticketing (Zendesk, Freshdesk, Jira, ServiceNow, Intercom), data warehouses (Snowflake, BigQuery, Databricks, Redshift), BI tools (Looker, Tableau, Power BI, Metabase), marketing platforms (Marketo, Braze, CleverTap, MoEngage, Mailchimp), collab tools (Slack, Notion, Asana, Monday, ClickUp, Airtable, Google Sheets), and their own internal APIs. The pattern below is the same regardless of the underlying tool: expose it via API / webhook, wrap each action as a **Skill** in SuperAgent, keep credentials in **Skill Secrets**, and start read-only before adding writes.
 
@@ -6480,7 +6485,6 @@ That usually drives adoption faster and avoids data-pipeline complexity early.
 """.strip()
 )
 
-
 _SUPERAGENT_INTERNAL_SIGNALS = (
     "internal",
     "internally",
@@ -6578,14 +6582,14 @@ def _is_campaign_manager_dynamic_link_send_setup_query(q: str) -> bool:
     if "campaign manager" not in qn:
         return False
     if not any(
-        t in qn
-        for t in (
-            "dynamic link",
-            "dynamic links",
-            "tracked dynamic",
-            "link tracking",
-            "tracked link",
-        )
+            t in qn
+            for t in (
+                    "dynamic link",
+                    "dynamic links",
+                    "tracked dynamic",
+                    "link tracking",
+                    "tracked link",
+            )
     ):
         return False
     return any(
@@ -6684,7 +6688,8 @@ def _detect_intents(query: str) -> List[str]:
         intents.append("troubleshooting")
     if any(x in q for x in _SCHEMA_SIGNALS):
         intents.append("schema")
-    if any(x in q for x in _OVERVIEW_SIGNALS) or _is_broad_overview_query(q) or _is_platform_pitch_query(q) or _wants_full_catalog(q, _detect_module(q)):
+    if any(x in q for x in _OVERVIEW_SIGNALS) or _is_broad_overview_query(q) or _is_platform_pitch_query(
+            q) or _wants_full_catalog(q, _detect_module(q)):
         intents.append("overview")
     if not intents:
         intents.append("setup")
@@ -6704,6 +6709,7 @@ CC_EXPRESS_PLAN_ANSWER = (
     "on the Gupshup homepage or contact your account manager."
 )
 
+
 def _is_cc_express_plan_query(query: str) -> bool:
     """Check if query is asking about CC Express plans, pricing, or what's included."""
     qn = _normalize_query_for_match(query)
@@ -6721,8 +6727,9 @@ def _is_cc_express_plan_query(query: str) -> bool:
 # Common 3-character acronyms that should be scored despite being < 3 chars
 COMMON_ACRONYMS = frozenset(['ai', 'ml', 'ui', 'ux', 'sms', 'std', 'ttl', 'rcs', 'mms', 'ott', 'sla', 'crm', 'nlp'])
 
+
 def _score_chunk(
-    query: str, chunk: Dict, entities: List[Dict], explicit_module: str,
+        query: str, chunk: Dict, entities: List[Dict], explicit_module: str,
 ) -> float:
     q = _normalize_query_for_match(query)
     source = str(chunk.get("source") or chunk.get("path") or "").lower()
@@ -6787,17 +6794,17 @@ def _score_chunk(
     score += _query_source_penalty_adjustment(q, source)
 
     if (
-        "click" in q
-        and "campaign analytics" in q
-        and "goal analytics" in q
-        and "campaign-analytics" in source
+            "click" in q
+            and "campaign analytics" in q
+            and "goal analytics" in q
+            and "campaign-analytics" in source
     ):
         score += 12.0
     if (
-        "live monitoring" in q
-        and "agent-assist-api-documentation" in source
-        and "api" not in q
-        and "endpoint" not in q
+            "live monitoring" in q
+            and "agent-assist-api-documentation" in source
+            and "api" not in q
+            and "endpoint" not in q
     ):
         score -= 10.0
 
@@ -6810,7 +6817,8 @@ def _score_chunk(
         hl = heading.lower()
         if "related instagram journey" in hl:
             score -= 10.0
-        elif any(x in hl for x in ("steps", "definition", "channel behavior")) or hl.strip() == "go live with instagram":
+        elif any(
+                x in hl for x in ("steps", "definition", "channel behavior")) or hl.strip() == "go live with instagram":
             score += 4.0
 
     # Avoid over-ranking timeout docs for generic prompt/input-collection setups.
@@ -6830,7 +6838,8 @@ def _query_source_penalty_adjustment(q: str, source: str) -> float:
     adj = 0.0
     # Boost promotional restrictions document for policy/compliance/restriction questions
     if "whatsapp-promotional-restrictions" in s:
-        policy_keywords = ("restrict", "compliance", "guidelines", "consent", "promotional", "allowed", "prohibited", "bulk", "spam", "multivitamin", "dietary", "supplement")
+        policy_keywords = ("restrict", "compliance", "guidelines", "consent", "promotional", "allowed", "prohibited",
+                           "bulk", "spam", "multivitamin", "dietary", "supplement")
         if any(k in q for k in policy_keywords):
             adj += 12.0
     if ("queue" in q or "queued" in q) and "campaign" in q:
@@ -6841,13 +6850,13 @@ def _query_source_penalty_adjustment(q: str, source: str) -> float:
         if "about-campaign-manager" in s:
             adj -= 7.0
     if any(
-        ph in q
-        for ph in (
-            "dynamic link",
-            "dynamic links",
-            "link tracking",
-            "tracked dynamic",
-        )
+            ph in q
+            for ph in (
+                    "dynamic link",
+                    "dynamic links",
+                    "link tracking",
+                    "tracked dynamic",
+            )
     ):
         if "sending-an-automated-campaign" in s:
             adj -= 8.0
@@ -6866,7 +6875,7 @@ def _query_source_penalty_adjustment(q: str, source: str) -> float:
             if "user-management-users" in s or "user-management-teams" in s:
                 adj -= 9.0
     if "agent assist" in q and any(
-        ph in q for ph in ("give me an overview", "overview of", "key areas", "where to start")
+            ph in q for ph in ("give me an overview", "overview of", "key areas", "where to start")
     ):
         if "chat-management-assignment-rules" in s or "assignment-rules" in s:
             adj -= 7.0
@@ -6878,13 +6887,13 @@ def _query_source_penalty_adjustment(q: str, source: str) -> float:
             adj -= 10.0
     if "sr panel" in q or "sr panels" in q:
         if (
-            "ace-and-agentic-llm" in s
-            or "agentic-llm" in s
-            or "ai-agents-developer" in s
+                "ace-and-agentic-llm" in s
+                or "agentic-llm" in s
+                or "ai-agents-developer" in s
         ):
             adj -= 12.0
     if ("postback" in q or ("parse" in q and "array" in q)) and (
-        "json" in q or "handler" in q
+            "json" in q or "handler" in q
     ):
         if "legacy-vs-v2-vs-pro" in s:
             adj -= 15.0
@@ -7087,50 +7096,50 @@ def _setup_evidence_missing_required_terms(query: str, joined: str) -> bool:
     qn = _normalize_query_for_match(query)
     j = (joined or "").lower()
     if any(
-        ph in qn
-        for ph in (
-            "dynamic link",
-            "dynamic links",
-            "link tracking",
-            "tracked dynamic",
-        )
+            ph in qn
+            for ph in (
+                    "dynamic link",
+                    "dynamic links",
+                    "link tracking",
+                    "tracked dynamic",
+            )
     ):
         if not any(
-            t in j
-            for t in (
-                "dynamic link",
-                "tracked link",
-                "link tracking report",
-                "short link",
-                "tracking link",
-                "utm",
-                "url tracking",
-            )
+                t in j
+                for t in (
+                        "dynamic link",
+                        "tracked link",
+                        "link tracking report",
+                        "short link",
+                        "tracking link",
+                        "utm",
+                        "url tracking",
+                )
         ):
             return True
     if any(ph in qn for ph in ("smtp", "email server", "mail server")):
         if "agent assist" in qn:
             if not any(
-                t in j
-                for t in (
-                    "smtp",
-                    "outgoing mail",
-                    "mail server",
-                    "email server",
-                    "tls",
-                    "smtp server",
-                    "outgoing server",
-                )
+                    t in j
+                    for t in (
+                            "smtp",
+                            "outgoing mail",
+                            "mail server",
+                            "email server",
+                            "tls",
+                            "smtp server",
+                            "outgoing server",
+                    )
             ):
                 return True
     if "wallet" in qn and any(
-        ph in qn for ph in ("add funds", "add money", "top up", "recharge", "load money")
+            ph in qn for ph in ("add funds", "add money", "top up", "recharge", "load money")
     ):
         if not any(
-            ph in j for ph in (
-                "add fund", "add money", "top up", "deposit",
-                "increase balance", "load balance", "add balance",
-            )
+                ph in j for ph in (
+                        "add fund", "add money", "top up", "deposit",
+                        "increase balance", "load balance", "add balance",
+                )
         ):
             return True
     return False
@@ -9685,7 +9694,7 @@ def kb_answer(parameters: object = None, context=None, correlation_id: Optional[
         )
 
         # Record fallback reason for all video paths (DemoForge or YouTube).
-        # Computed in this function, so it is appended here rather than in 
+        # Computed in this function, so it is appended here rather than in
         if _df_fallback_reason:
             video_meta["demoforge_fallback_reason"] = _df_fallback_reason
 
