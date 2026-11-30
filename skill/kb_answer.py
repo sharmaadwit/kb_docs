@@ -4818,15 +4818,18 @@ def _detect_module(query: str) -> str:
         return "BizAI"
 
     # 0b. SuperAgent Groups' automation/loop-studio feature vs. Journey
-    #     Builder "workflows" -- "loop"/"automation" + "group" is a narrow,
-    #     SuperAgent-specific combination (Journey Builder workflow content
-    #     doesn't talk about "groups"); checked before the generic "workflows"
-    #     routing below, which otherwise hard-filters SuperAgent's whats-new
-    #     doc out of the candidate set entirely (confirmed 2026-11-30 --
-    #     _filter_by_explicit_module excludes non-matching-module chunks
-    #     before any CONCEPT_REGISTRY boost can apply).
-    if "group" in q and ("automation" in q or "loop studio" in q
-                          or ("loop" in q and "workflow" in q)):
+    #     Builder "workflows" -- "loop"/"automation" + "group" alone isn't
+    #     enough: "can I loop through a user group in a bot studio workflow"
+    #     is a real Bot Studio question (confirmed 2026-11-30 regression
+    #     test), so explicitly excluding queries that name Bot Studio/Journey
+    #     Builder. Checked before the generic "workflows" routing below,
+    #     which otherwise hard-filters SuperAgent's whats-new doc out of the
+    #     candidate set entirely -- _filter_by_explicit_module excludes
+    #     non-matching-module chunks before any CONCEPT_REGISTRY boost can
+    #     apply, so no boost can rescue this once mis-routed.
+    if ("group" in q and ("automation" in q or "loop studio" in q
+                           or ("loop" in q and "workflow" in q))
+            and "bot studio" not in q and "journey" not in q):
         return "SuperAgent"
 
     # 1. Existing shortcuts (unchanged, highest priority).
