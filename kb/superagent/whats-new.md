@@ -10,6 +10,51 @@ slug: "whats-new"
 
 Recent updates, new features, and improvements to SuperAgent.
 
+## Live Avatars, Threads & External MCP Access — November 27, 2026
+
+Agents can now show up as a live video avatar on calls, keep separate chat threads going at once, and be reached from outside tools through a new MCP server.
+
+- **Avatars & chat** (2) — agents can be given a live video avatar with a Video call button in the chat header; all chats now show timestamps and date separators (Today, Yesterday)
+- **Threads** (4) — support for multiple separate conversation sessions with the same agent; a new tab bar switches between the main chat, open threads, and a new thread draft; threads can open in a side pane for simultaneous viewing; threads can be renamed, archived, or deleted
+- **External access** (2) — a new MCP server lets you manage and test your agents from external MCP clients; personal API tokens (Settings → API tokens) give read-only access to your own data
+- **Also new** (3) — Google Sheets search for specific rows and columns; Jira search can count total matching issues and page through results; skills can return files as zip archives
+
+## Smarter Group Automations & Workflows — November 20–25, 2026
+
+Groups can now trigger on outside events, build workflows visually, and be managed entirely from chat.
+
+- **Event triggers** (2) — agents can be triggered by events from Gmail, Google Calendar, Google Drive, Jira, and Salesforce; the Automate modal supports creating and editing event-triggered automations with advanced filters
+- **Visual workflows** (2) — a loop studio links agents, people, and check steps into a workflow; a loop helper builds or edits workflows from plain text
+- **Group automation management** (3) — a new Automation tab in group info schedules posts and sets up webhook triggers; weekly posts can run on multiple days; agents can list, edit, pause, resume, and stop group schedules and webhooks directly through chat
+- **Slack** (2) — agents can post messages directly to their bound Slack channels from chat; agents can also send 1:1 messages, post to channels by name, and tag users to notify them
+- **Also new** (2) — a "Schedule this" button turns any agent reply into a recurring task; a notification bell in the sidebar centralizes agent alerts and requests
+
+## Agent Health, Skill Discovery & Access Control — November 16–18, 2026
+
+Find the right skill faster, see which agents need attention, and share more precise edit access.
+
+- **Needs you** (2) — a "Needs you" list surfaces agents with broken logins, failing tasks, or failing tools; an amber count pill in the sidebar shows how many items need action
+- **Skill discovery** (2) — a new skill search finds usable skills across the company by name or description; Claude skills can be imported via `.zip`/`.skill` files with a change preview
+- **Access control** (2) — agent owners can grant colleagues "Can edit" access to specific parts of an agent (instructions, skills, connectors); people with edit access can update an agent's instructions and settings directly from chat
+- **Also improved** (2) — agents now search their memory more accurately via better ranking; long task lists now finish fully, showing progress and resuming without repeating completed items
+
+## Father Agent, Live Monitoring & Connector Alerts — November 13, 2026
+
+A new agent helps you build other agents, you can watch an agent's cloud computer live, and broken integrations now surface clearly.
+
+- **Father Agent** (2) — a conversational Father Agent helps plan, build, and manage your other agents and skills; an existing agent's instructions/configuration can be copied to create a new one
+- **Live monitoring** (2) — a read-only live view lets you watch an agent's cloud computer work in real time; owners get a daily check-up message (push/email/notice) if an agent has connection issues, failing runs, or is unused
+- **Connector reliability** (3) — banners/notices appear when an integration needs reconnecting; users can ask an agent owner to reconnect via an "Ask owner" button; direct links jump straight to the integration that needs attention
+- **Also new** (2) — skills can send email from the user's own Gmail after one-time approval; a Dark Theme is available under Settings → Appearance
+
+## Audio Calls, a File Library & Artifacts — November 9, 2026
+
+Groups can now talk out loud, and agent-created files get a proper home.
+
+- **Group audio calls** (2) — group members can start audio calls with each other and agents in real time; transcripts, summaries, and decisions are saved automatically as a group file afterward
+- **Library & Artifacts** (3) — a new Library page centralizes search, filter, and management of all uploaded files; a new Artifacts area stores Web pages, Dashboards, and Sheets; agents can create and edit Web pages and Sheets that open in a side panel
+- **Also new** (1) — large pasted text (4,000+ characters) is now automatically handled as a file for the agent to read
+
 ## Files, Computer Use & the Organization Panel — November 2–5, 2026
 
 Agents can now work with large, complex files directly, run tasks on a computer, and your organization gets a shared knowledge panel.
