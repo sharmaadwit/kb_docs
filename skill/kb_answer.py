@@ -1265,6 +1265,62 @@ CONCEPT_REGISTRY: List[Dict] = [
         "module": "SuperAgent",
         "related": ["superagent_computer_use", "superagent_slack_channels"],
     },
+    {
+        "id": "superagent_threads",
+        # Bare "threads" collided with Integrations' "How connecting works"
+        # page (confirmed 2026-11-30 retrieval test); no dedicated doc page
+        # exists for this feature, only the whats-new entry.
+        "aliases": [
+            "threads in superagent", "superagent threads", "chat threads",
+            "multiple chat sessions with an agent", "thread tab",
+            "open a thread", "agent threads", "threads work",
+            "do threads work", "how threads work",
+        ],
+        "keywords": ["threads"],
+        "source_boosts": {"whats-new": 6.0},
+        "source_penalties": {},
+        "display": "Threads",
+        "page_display": "Threads",
+        "module": "SuperAgent",
+        "related": ["superagent_whats_new"],
+    },
+    {
+        "id": "superagent_father_agent",
+        # "father agent" collided with the internal-use-cases enablement doc
+        # (confirmed 2026-11-30 retrieval test); no dedicated doc page
+        # exists for this feature, only the whats-new entry.
+        "aliases": [
+            "father agent", "the father agent",
+            "superagent father agent", "agent that builds agents",
+        ],
+        "keywords": ["father"],
+        "source_boosts": {"whats-new": 6.0},
+        "source_penalties": {},
+        "display": "Father Agent",
+        "page_display": "Father Agent",
+        "module": "SuperAgent",
+        "related": ["superagent_whats_new"],
+    },
+    {
+        "id": "superagent_group_automations",
+        # "automations and loop workflows" collided with an unrelated Agent
+        # Assist Business Hours page (confirmed 2026-11-30 retrieval test);
+        # no dedicated doc page exists for this feature, only the
+        # whats-new entry.
+        "aliases": [
+            "group automations", "loop studio",
+            "group automation tab", "event-triggered automation",
+            "automate groups", "automations and loop",
+            "have automations and loop",
+        ],
+        "keywords": ["loop", "automations"],
+        "source_boosts": {"whats-new": 6.0},
+        "source_penalties": {},
+        "display": "Group Automations",
+        "page_display": "Group Automations",
+        "module": "SuperAgent",
+        "related": ["superagent_whats_new"],
+    },
     # ---- BizAI ----
     {
         "id": "bizai_meta_business_agent",
@@ -4760,6 +4816,18 @@ def _detect_module(query: str) -> str:
             or re.search(r"\bmba\b", q)
     ):
         return "BizAI"
+
+    # 0b. SuperAgent Groups' automation/loop-studio feature vs. Journey
+    #     Builder "workflows" -- "loop"/"automation" + "group" is a narrow,
+    #     SuperAgent-specific combination (Journey Builder workflow content
+    #     doesn't talk about "groups"); checked before the generic "workflows"
+    #     routing below, which otherwise hard-filters SuperAgent's whats-new
+    #     doc out of the candidate set entirely (confirmed 2026-11-30 --
+    #     _filter_by_explicit_module excludes non-matching-module chunks
+    #     before any CONCEPT_REGISTRY boost can apply).
+    if "group" in q and ("automation" in q or "loop studio" in q
+                          or ("loop" in q and "workflow" in q)):
+        return "SuperAgent"
 
     # 1. Existing shortcuts (unchanged, highest priority).
     if "campaign" in q:
