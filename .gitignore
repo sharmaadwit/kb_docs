@@ -54,3 +54,6 @@ cookies.txt
 
 # Personal/local tooling, not shared repo content
 local/scripts/check_demoforge_new.py
+
+# Session handover notes (may contain parts of chats; never commit)
+.claude/handover/
