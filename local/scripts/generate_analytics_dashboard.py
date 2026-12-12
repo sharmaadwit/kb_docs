@@ -1672,8 +1672,8 @@ def compute_cc_express_parity(all_analysis):
     if not ccx or ccx.get('total_queries', 0) == 0 or not ref:
         return None
 
-    ccx_answer_rate = (ccx.get('total_answered', 0) / ccx.get('total_queries', 1)) * 100
-    ref_answer_rate = (ref.get('total_answered', 0) / ref.get('total_queries', 1)) * 100
+    ccx_answer_rate = (ccx.get('answered', 0) / ccx.get('total_queries', 1)) * 100
+    ref_answer_rate = (ref.get('answered', 0) / ref.get('total_queries', 1)) * 100
 
     ccx_avg_conf = sum(t.get('metadata', {}).get('confidence', 0) for t in all_analysis.get('cc_express_traces', [])) / max(len(all_analysis.get('cc_express_traces', [])), 1)
     ref_avg_conf = sum(t.get('metadata', {}).get('confidence', 0) for t in (all_analysis.get('ref_traces') or [])) / max(len(all_analysis.get('ref_traces') or []), 1)
