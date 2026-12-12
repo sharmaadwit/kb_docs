@@ -1061,6 +1061,54 @@ def load_ndjson_traces(days: int = 7) -> List[Dict]:
     return list(traces.values())
 
 
+def video_summary_from_traces(segments: Dict[str, List[Dict[str, Any]]], days: int = 15) -> Dict[str, Any]:
+    """Count video-attached answers from the live Langfuse traces (last `days` days).
+
+    The old NDJSON log files stopped being written on 2026-10-16, so counting
+    from them showed 0 video deliveries. Langfuse traces carry the same
+    'video_attached' flag, so count from those instead. Caption and fallback
+    rates are not stored on traces, so they are reported as None.
+    """
+    from datetime import timezone
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    seen = set()
+    total = 0
+    by_intent = defaultdict(int)
+    by_module = defaultdict(int)
+    latest_ts = ""
+    for traces in segments.values():
+        for t in traces:
+            tid = t.get("id")
+            if tid in seen:
+                continue
+            seen.add(tid)
+            meta = t.get("metadata") or {}
+            if meta.get("video_attached") not in (True, "true", "True", 1):
+                continue
+            ts = t.get("timestamp") or ""
+            try:
+                when = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+                if when.tzinfo is None:
+                    when = when.replace(tzinfo=timezone.utc)
+            except Exception:
+                continue
+            if when < cutoff:
+                continue
+            total += 1
+            by_intent[meta.get("intent") or "unknown"] += 1
+            by_module[meta.get("module") or "Unknown"] += 1
+            if ts > latest_ts:
+                latest_ts = ts
+    return {
+        "total_deliveries": total,
+        "captions_pct": None,
+        "fallback_pct": None,
+        "latest_event_ts": latest_ts,
+        "by_intent": dict(sorted(by_intent.items(), key=lambda x: -x[1])),
+        "by_module": dict(sorted(by_module.items(), key=lambda x: -x[1])),
+    }
+
+
 def load_video_events(days: int = 7) -> Dict[str, Any]:
     """Load real video-delivery events from GitLab NDJSON logs (kb/analytics/*.ndjson).
 
@@ -3888,11 +3936,11 @@ def main():
         print("   (No CC Express segment found — parity widget will be hidden)")
 
     # Video events are global (not segmented)
-    print(f"🎥 Loading video-delivery events from NDJSON logs...")
-    video_data = load_video_events(days=15)
+    print(f"🎥 Counting video-attached answers from Langfuse traces (15 days)...")
+    video_data = video_summary_from_traces(segments, days=15)
     ve = video_data
-    print(f"   Video deliveries (15d): {ve['total_deliveries']} | captions: {ve['captions_pct']}% "
-          f"| fallback: {ve['fallback_pct']}% | latest event: {ve['latest_event_ts'] or 'n/a'}")
+    print(f"   Video-attached answers (15d): {ve['total_deliveries']} | captions: n/a "
+          f"| fallback: n/a | latest: {ve['latest_event_ts'] or 'n/a'}")
 
     # Compute weekly accuracy increments for all segments
     print(f"📊 Computing weekly accuracy increments...")
