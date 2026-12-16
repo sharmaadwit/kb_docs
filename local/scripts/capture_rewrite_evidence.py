@@ -14,8 +14,10 @@ Usage:
 """
 import json
 import os
+import re
 import sys
 import time
+from datetime import datetime
 import uuid
 import requests
 import ssl
@@ -52,10 +54,14 @@ USER_EMAIL   = os.environ.get("USER_EMAIL", "adwit.sharma@gupshup.io")
 # ── queries — short, natural, like a real user would type ────────────────────
 
 TEST_QUERIES = [
-    "how do I set up business hours in agent assist",
-    "what is JSON handler node",
-    "how do I create an RCS campaign",
-    "what does API node do in bot studio",
+    "How do I save the user input?",
+    "In Bot Studio, how do I write user input to a database using the API Node?",
+    "donde hago los templates",
+    "What is WhatsApp API pricing?",
+    "how to register my account for SMS sending",
+    "How do I integrate Azure AD with Console?",
+    "How do I prevent infinite loops in Bot Studio journeys?",
+    "WhatsApp coexistence eligibility 3-month requirement for WhatsApp Business App",
 ]
 
 # ── SuperAgent call ───────────────────────────────────────────────────────────
@@ -97,35 +103,51 @@ def call_superagent(question: str, session_id: str) -> str:
 # ── Langfuse trace lookup ─────────────────────────────────────────────────────
 
 def find_trace(user_email: str, fired_at: float, original_query: str, max_wait: int = 45) -> dict | None:
-    """Poll Langfuse until a trace appears for this email posted after fired_at."""
+    """Poll the v2 observations API for the kb_answer call this question caused.
+
+    The legacy /api/public/traces endpoint does not surface OTLP-ingested
+    kb_answer traces, so we read v2 observations and pick the candidate whose
+    kb query best matches the question. Metadata email is not used: the
+    kb_answer identity differs from the SuperAgent user email.
+    """
+    sys.path.insert(0, os.path.join(ROOT, "local", "scripts"))
+    import langfuse_client as LC
+    from datetime import timezone
+
+    def _ts(v):
+        try:
+            return datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp()
+        except Exception:
+            return 0.0
+
+    def _tokens(s):
+        return {w for w in re.findall(r"[a-z0-9]+", (s or "").lower()) if len(w) > 2}
+
+    want = _tokens(original_query)
     deadline = time.time() + max_wait
     attempts = 0
     while time.time() < deadline:
         time.sleep(5)
         attempts += 1
         try:
-            resp = requests.get(
-                f"{LF_HOST}/api/public/traces",
-                auth=(LF_PUB, LF_SEC),
-                params={"limit": 30, "orderBy": "timestamp.desc"},
-                timeout=10,
-            )
-            for t in resp.json().get("data", []):
-                meta = t.get("metadata", {}) or {}
-                ts_str = t.get("timestamp", "")
-                # Convert timestamp to epoch
-                try:
-                    import datetime
-                    ts = datetime.datetime.fromisoformat(ts_str.replace("Z", "+00:00")).timestamp()
-                except Exception:
-                    ts = 0
-                email = meta.get("user_email", "")
-                trace_q = meta.get("query", "")
-                if ts >= fired_at - 5 and (user_email in email or trace_q):
-                    return {"id": t["id"], "meta": meta, "output": t.get("output", {})}
+            rows = LC.list_observations(
+                name="kb_answer",
+                from_timestamp=datetime.fromtimestamp(fired_at - 5, tz=timezone.utc),
+                root_only=True,
+            ) or []
+            cands = [r for r in rows if _ts(r.get("timestamp")) >= fired_at - 5]
+            if cands:
+                def score(r):
+                    q = (r.get("metadata") or {}).get("query") or ""
+                    return len(want & _tokens(q)) / max(len(want), 1)
+                best = max(cands, key=score)
+                m = best.get("metadata") or {}
+                return {"id": best.get("id"), "meta": m,
+                        "output": {"answer": m.get("answer_preview", "")},
+                        "match_score": round(score(best), 2)}
         except Exception as e:
             print(f"  Langfuse poll error: {e}")
-    print(f"  ✗ No trace found after {attempts} attempts ({max_wait}s)")
+    print(f"  ✗ No kb_answer trace found after {attempts} attempts ({max_wait}s)")
     return None
 
 # ── main ──────────────────────────────────────────────────────────────────────
@@ -184,7 +206,7 @@ def main():
         time.sleep(3)
 
     # Save raw results
-    out_path = os.path.join(ROOT, "local", "reports", "rewrite_evidence_raw.json")
+    out_path = os.path.join(ROOT, "local", "reports", f"rewrite_evidence_raw_{datetime.now().strftime('%Y%m%d')}.json")
     with open(out_path, "w") as f:
         json.dump(results, f, indent=2, default=str)
     print(f"\nRaw results saved to {out_path}")
@@ -196,7 +218,7 @@ def _build_markdown(results: list):
     lines = []
     lines.append("# SuperAgent LLM Rewrite Evidence — Live Capture")
     lines.append("")
-    lines.append("> **Captured:** 2026-09-30  ")
+    lines.append(f"> **Captured:** {datetime.now().strftime('%Y-%m-%d %H:%M')}  ")
     lines.append("> **Method:** Live queries fired via SuperAgent stream endpoint.  ")
     lines.append("> **For:** SuperAgent Engineering Team")
     lines.append("")
@@ -298,7 +320,7 @@ def _build_markdown(results: list):
     lines.append("- Cross-sell block is now preserved (SKILL.md v4.4 fix)")
     lines.append("")
 
-    out_path = os.path.join(ROOT, "local", "reports", "superagent_rewrite_evidence.md")
+    out_path = os.path.join(ROOT, "local", "reports", f"superagent_rewrite_evidence_{datetime.now().strftime('%Y%m%d')}.md")
     with open(out_path, "w") as f:
         f.write("\n".join(lines))
     print(f"Markdown written to {out_path}")
