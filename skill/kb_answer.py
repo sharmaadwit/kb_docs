@@ -3594,6 +3594,7 @@ CONCEPT_REGISTRY: List[Dict] = [
         "keywords": ["sticky", "assignment", "chat", "persistent", "assignment rules"],
         "source_boosts": {
             "assignment-enhancements-in-console-7-0.md": 4.0,
+            "chat-management-assignment-rules.md": 4.0,
         },
         "source_penalties": {},
         "display": "Sticky Chat / Assignment Enhancement",
@@ -6851,12 +6852,14 @@ def _score_chunk(
 
     has_entity_boost = False
     for entity in entities:
+        # source is lowercased; registry keys may be mixed-case (e.g. "Gupshup_Console_SSO support"),
+        # so compare on the lowercased slug or the boost never fires.
         for slug, boost in entity.get("source_boosts", {}).items():
-            if slug in source:
+            if slug.lower() in source:
                 score += boost
                 has_entity_boost = True
         for slug, penalty in entity.get("source_penalties", {}).items():
-            if slug in source:
+            if slug.lower() in source:
                 score += penalty
 
     if not has_entity_boost and any(bad in source for bad in GLOBAL_PENALTY_SOURCES):
