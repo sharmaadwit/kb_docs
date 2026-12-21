@@ -171,7 +171,11 @@ def gitlab_pull_files(file_paths: list, branch: str = None, context=None) -> dic
     Returns a dict with: ok, project_id, branch, read_only, pulled_count,
     missing_count, files[], missing_files[] (and error when ok is False).
     """
-    if context is None or not callable(getattr(context, "get_secret", None)):
+    try:
+        _get_secret = context.get_secret if context is not None else None
+    except Exception:
+        _get_secret = None
+    if context is None or not callable(_get_secret):
         raise RuntimeError("Skill execution context is missing or does not support get_secret()")
 
     if not isinstance(file_paths, list) or not file_paths:

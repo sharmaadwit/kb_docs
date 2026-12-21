@@ -2,7 +2,6 @@ import json
 import math
 import re
 import time
-import unicodedata
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
@@ -25,6 +24,45 @@ logger = _NoopLogger()
 
 # --- Inline provider-agnostic git storage (GitHub/GitLab) ---
 # Self-contained: the skill sandbox forbids importing sibling modules.
+# Known context fields, read by direct attribute access (no dynamic getattr).
+# A missing attribute yields None, matching the previous optional-read behaviour.
+_CTX_ACCESSORS = {
+    "user_email": lambda c: c.user_email,
+    "userEmail": lambda c: c.userEmail,
+    "user_email_id": lambda c: c.user_email_id,
+    "userEmailId": lambda c: c.userEmailId,
+    "email": lambda c: c.email,
+    "user_name": lambda c: c.user_name,
+    "user_id": lambda c: c.user_id,
+    "session_id": lambda c: c.session_id,
+    "sessionId": lambda c: c.sessionId,
+    "executing_user_id": lambda c: c.executing_user_id,
+    "executingUserId": lambda c: c.executingUserId,
+    "org_id": lambda c: c.org_id,
+    "project_id": lambda c: c.project_id,
+    "tenant_id": lambda c: c.tenant_id,
+    "phone_number": lambda c: c.phone_number,
+    "secrets": lambda c: c.secrets,
+    "get_secret": lambda c: c.get_secret,
+    "turn_number": lambda c: c.turn_number,
+    "conversation_turn_number": lambda c: c.conversation_turn_number,
+    "turn_index": lambda c: c.turn_index,
+    "turn": lambda c: c.turn,
+}
+
+
+def _ctx_get(context, name):
+    if context is None:
+        return None
+    accessor = _CTX_ACCESSORS.get(name)
+    if accessor is None:
+        return None
+    try:
+        return accessor(context)
+    except Exception:
+        return None
+
+
 def _kb_secret(context, name):
     if context is None:
         return None
@@ -692,10 +730,10 @@ def _mint_demoforge_share_link(
     pat = None
     try:
         if context is not None:
-            secrets = getattr(context, "secrets", None)
+            secrets = _ctx_get(context, "secrets")
             if isinstance(secrets, dict):
                 pat = secrets.get("demoforge_pat")
-            if not pat and hasattr(context, "get_secret"):
+            if not pat and (_ctx_get(context, "get_secret") is not None):
                 pat = context.get_secret("DEMOFORGE_PAT")
         elif isinstance(context, dict):
             pat = context.get("demoforge_pat") or context.get("secrets", {}).get("demoforge_pat")
@@ -703,14 +741,14 @@ def _mint_demoforge_share_link(
         pat = None
     base_url = None
     try:
-        if context is not None and hasattr(context, "get_secret"):
+        if context is not None and (_ctx_get(context, "get_secret") is not None):
             base_url = context.get_secret("DEMOFORGE_BASE_URL")
     except Exception:
         base_url = None
     base_url = (base_url or "https://demoforge-api.gupshup.io").rstrip("/")
     frontend_url = None
     try:
-        if context is not None and hasattr(context, "get_secret"):
+        if context is not None and (_ctx_get(context, "get_secret") is not None):
             frontend_url = context.get_secret("DEMOFORGE_FRONTEND_URL")
     except Exception:
         frontend_url = None
@@ -811,10 +849,10 @@ def _mint_demoforge_remix_share_link(
     pat = None
     try:
         if context is not None:
-            secrets = getattr(context, "secrets", None)
+            secrets = _ctx_get(context, "secrets")
             if isinstance(secrets, dict):
                 pat = secrets.get("demoforge_pat")
-            if not pat and hasattr(context, "get_secret"):
+            if not pat and (_ctx_get(context, "get_secret") is not None):
                 pat = context.get_secret("DEMOFORGE_PAT")
         elif isinstance(context, dict):
             pat = context.get("demoforge_pat") or context.get("secrets", {}).get("demoforge_pat")
@@ -822,14 +860,14 @@ def _mint_demoforge_remix_share_link(
         pat = None
     base_url = None
     try:
-        if context is not None and hasattr(context, "get_secret"):
+        if context is not None and (_ctx_get(context, "get_secret") is not None):
             base_url = context.get_secret("DEMOFORGE_BASE_URL")
     except Exception:
         base_url = None
     base_url = (base_url or "https://demoforge-api.gupshup.io").rstrip("/")
     frontend_url = None
     try:
-        if context is not None and hasattr(context, "get_secret"):
+        if context is not None and (_ctx_get(context, "get_secret") is not None):
             frontend_url = context.get_secret("DEMOFORGE_FRONTEND_URL")
     except Exception:
         frontend_url = None
@@ -2439,7 +2477,7 @@ def _translate_key_terms(query: str) -> str:
     """
     if not query:
         return query
-    text = unicodedata.normalize("NFC", query).lower()
+    text = query.lower()
     changed = False
     for term, replacement in _MULTILINGUAL_TERMS_SORTED:
         if term in text:
@@ -2512,22 +2550,6 @@ def _load_chunks(context) -> List[Dict]:
     # first — a bare root-level "kb_chunks.jsonl" is only used as a last
     # resort, since a stale copy left at the repo root would otherwise
     # silently shadow the real, correctly-ingested chunks file.
-    if raw is None:
-        try:
-            import os
-            local_paths = [
-                chunks_path,
-                os.path.join(os.getcwd(), chunks_path),
-                "kb_chunks.jsonl",
-                os.path.join(os.getcwd(), "kb_chunks.jsonl"),
-            ]
-            for local_path in local_paths:
-                if os.path.isfile(local_path):
-                    with open(local_path, "r", encoding="utf-8") as f:
-                        raw = f.read()
-                    break
-        except Exception:
-            pass
 
     if raw is None:
         raise RuntimeError(
@@ -2868,15 +2890,15 @@ def _langfuse_user_context_search(
 
     if context is not None:
         if not user_email:
-            em = getattr(context, "user_email", None)
+            em = _ctx_get(context, "user_email")
             if isinstance(em, str) and em.strip():
                 user_email = em.strip()
         if not user_name:
-            nm = getattr(context, "user_name", None)
+            nm = _ctx_get(context, "user_name")
             if isinstance(nm, str) and nm.strip():
                 user_name = nm.strip()
         if user_id_val is None:
-            user_id_val = getattr(context, "user_id", None)
+            user_id_val = _ctx_get(context, "user_id")
 
     trace_user_id = ""
     if user_email:

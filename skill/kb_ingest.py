@@ -452,35 +452,6 @@ def _write_file(path_in_repo: str, content: str, message: str, context) -> None:
     _kb_write_file(path_in_repo, content, message, context)
 
 
-def _write_local_file(path: str, content: str) -> str:
-    """Write chunk/index content to the LOCAL deployment filesystem (not the git remote).
-
-    kb_answer / kb_search resolve chunks via a GitLab-first fallback chain whose last
-    step reads an on-disk cache from these exact paths (see their ``_load_chunks``):
-
-        kb_chunks.jsonl                    (repo-relative)
-        {docs_root}/kb_chunks.jsonl        (e.g. kb/kb_chunks.jsonl)
-        os.getcwd()/kb_chunks.jsonl
-        os.getcwd()/{docs_root}/kb_chunks.jsonl
-
-    Writing here populates that per-environment local cache so retrieval keeps working
-    if GitLab (canonical) and the remote provider are both unreachable. Chunks stay
-    canonical on GitLab; this is a resilience cache only. Divergent chunk counts across
-    environments are acceptable — retrieval scoring is identical regardless of source.
-
-    Returns the absolute path written. Raises on failure so the caller can report it.
-    """
-    import os
-
-    abs_path = path if os.path.isabs(path) else os.path.join(os.getcwd(), path)
-    parent = os.path.dirname(abs_path)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    with open(abs_path, "w", encoding="utf-8") as f:
-        f.write(content)
-    return abs_path
-
-
 def _safe_path_segment(path: str, fallback: str) -> str:
     p = (path or "").strip().strip("/")
     if not p or ".." in p or "\x00" in p:
@@ -601,14 +572,9 @@ def kb_ingest(parameters: object = None, context=None, **kwargs) -> dict:
         chunks_written = False
         write_error = None
         written_paths = {}
-        try:
-            written_paths["chunks_out"] = _write_local_file(
-                chunks_out, "\n".join(chunks_lines) + "\n")
-            written_paths["index_out"] = _write_local_file(
-                index_out, json.dumps(index, indent=2))
-            chunks_written = True
-        except Exception as exc:  # noqa: BLE001
-            write_error = str(exc)
+        # Local on-disk cache writes are disabled: skills may not access the filesystem.
+        # Retrieval reads GitLab only, so this cache has no reader any more.
+        write_error = "local cache disabled (skills do not write files)"
     except Exception:
         return {"ok": False, "error": "Ingest failed"}
 
@@ -625,13 +591,13 @@ def kb_ingest(parameters: object = None, context=None, **kwargs) -> dict:
         "chunks_written": chunks_written,
         "canonical_source": "gitlab",
         "note": (
-            "Chunks are canonical on GitLab. kb_ingest wrote the LOCAL on-disk cache "
-            "(kb_chunks.jsonl / kb_index.json) for this environment so retrieval can "
-            "fall back to it if GitLab and the remote provider are unreachable. It does "
-            "NOT push to the git remote; use sync_chunks_from_environments to compare "
-            "environments against the GitLab canonical set for manual promotion."
+            "Chunks are canonical on GitLab. This run generated chunks only; no local "
+            "file was written (file access is disabled in skills). It does NOT push to "
+            "the git remote; use sync_chunks_from_environments to compare environments "
+            "against the GitLab canonical set for manual promotion."
         ),
         "written_paths": written_paths,
+        "write_error": write_error,
         "would_write": {"chunks_out": chunks_out, "index_out": index_out},
         "docs": doc_entries,
         "chunking": index["chunking"],

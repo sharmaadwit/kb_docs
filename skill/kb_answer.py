@@ -1,11 +1,9 @@
 import json
 import re
 import time
-import unicodedata
 import uuid
 import base64
 import hashlib
-import os
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -58,6 +56,45 @@ logger = _NoopLogger()
 
 # --- Inline provider-agnostic git storage (GitHub/GitLab) ---
 # Self-contained: the skill sandbox forbids importing sibling modules.
+# Known context fields, read by direct attribute access (no dynamic getattr).
+# A missing attribute yields None, matching the previous optional-read behaviour.
+_CTX_ACCESSORS = {
+    "user_email": lambda c: c.user_email,
+    "userEmail": lambda c: c.userEmail,
+    "user_email_id": lambda c: c.user_email_id,
+    "userEmailId": lambda c: c.userEmailId,
+    "email": lambda c: c.email,
+    "user_name": lambda c: c.user_name,
+    "user_id": lambda c: c.user_id,
+    "session_id": lambda c: c.session_id,
+    "sessionId": lambda c: c.sessionId,
+    "executing_user_id": lambda c: c.executing_user_id,
+    "executingUserId": lambda c: c.executingUserId,
+    "org_id": lambda c: c.org_id,
+    "project_id": lambda c: c.project_id,
+    "tenant_id": lambda c: c.tenant_id,
+    "phone_number": lambda c: c.phone_number,
+    "secrets": lambda c: c.secrets,
+    "get_secret": lambda c: c.get_secret,
+    "turn_number": lambda c: c.turn_number,
+    "conversation_turn_number": lambda c: c.conversation_turn_number,
+    "turn_index": lambda c: c.turn_index,
+    "turn": lambda c: c.turn,
+}
+
+
+def _ctx_get(context, name):
+    if context is None:
+        return None
+    accessor = _CTX_ACCESSORS.get(name)
+    if accessor is None:
+        return None
+    try:
+        return accessor(context)
+    except Exception:
+        return None
+
+
 def _kb_secret(context, name):
     if context is None:
         return None
@@ -4682,7 +4719,7 @@ def _translate_key_terms(query: str) -> str:
     """
     if not query:
         return query
-    text = unicodedata.normalize("NFC", query).lower()
+    text = query.lower()
     changed = False
     for term, replacement in _MULTILINGUAL_TERMS_SORTED:
         if term in text:
@@ -4754,27 +4791,6 @@ def _load_chunks(context) -> List[Dict]:
                 raw = resp.text
     except Exception:
         pass
-
-    # Step 2: Fallback to local file reading for development/testing.
-    # The correctly-scoped chunks_path (e.g. kb/kb_chunks.jsonl) is checked
-    # first — a bare root-level "kb_chunks.jsonl" is only used as a last
-    # resort, since a stale copy left at the repo root would otherwise
-    # silently shadow the real, correctly-ingested chunks file.
-    if raw is None:
-        try:
-            local_paths = [
-                chunks_path,
-                os.path.join(os.getcwd(), chunks_path),
-                "kb_chunks.jsonl",
-                os.path.join(os.getcwd(), "kb_chunks.jsonl"),
-            ]
-            for local_path in local_paths:
-                if os.path.isfile(local_path):
-                    with open(local_path, "r", encoding="utf-8") as f:
-                        raw = f.read()
-                    break
-        except Exception:
-            pass
 
     # If still no raw content, raise error
     if raw is None:
@@ -5703,10 +5719,10 @@ def _mint_demoforge_share_link(
     pat = None
     try:
         if context is not None:
-            secrets = getattr(context, "secrets", None)
+            secrets = _ctx_get(context, "secrets")
             if isinstance(secrets, dict):
                 pat = secrets.get("demoforge_pat")
-            if not pat and hasattr(context, "get_secret"):
+            if not pat and (_ctx_get(context, "get_secret") is not None):
                 pat = context.get_secret("DEMOFORGE_PAT")
         elif isinstance(context, dict):
             pat = context.get("demoforge_pat") or context.get("secrets", {}).get("demoforge_pat")
@@ -5714,14 +5730,14 @@ def _mint_demoforge_share_link(
         pat = None
     base_url = None
     try:
-        if context is not None and hasattr(context, "get_secret"):
+        if context is not None and (_ctx_get(context, "get_secret") is not None):
             base_url = context.get_secret("DEMOFORGE_BASE_URL")
     except Exception:
         base_url = None
     base_url = (base_url or "https://demoforge-api.gupshup.io").rstrip("/")
     frontend_url = None
     try:
-        if context is not None and hasattr(context, "get_secret"):
+        if context is not None and (_ctx_get(context, "get_secret") is not None):
             frontend_url = context.get_secret("DEMOFORGE_FRONTEND_URL")
     except Exception:
         frontend_url = None
@@ -5836,10 +5852,10 @@ def _mint_demoforge_remix_share_link(
     pat = None
     try:
         if context is not None:
-            secrets = getattr(context, "secrets", None)
+            secrets = _ctx_get(context, "secrets")
             if isinstance(secrets, dict):
                 pat = secrets.get("demoforge_pat")
-            if not pat and hasattr(context, "get_secret"):
+            if not pat and (_ctx_get(context, "get_secret") is not None):
                 pat = context.get_secret("DEMOFORGE_PAT")
         elif isinstance(context, dict):
             pat = context.get("demoforge_pat") or context.get("secrets", {}).get("demoforge_pat")
@@ -5847,14 +5863,14 @@ def _mint_demoforge_remix_share_link(
         pat = None
     base_url = None
     try:
-        if context is not None and hasattr(context, "get_secret"):
+        if context is not None and (_ctx_get(context, "get_secret") is not None):
             base_url = context.get_secret("DEMOFORGE_BASE_URL")
     except Exception:
         base_url = None
     base_url = (base_url or "https://demoforge-api.gupshup.io").rstrip("/")
     frontend_url = None
     try:
-        if context is not None and hasattr(context, "get_secret"):
+        if context is not None and (_ctx_get(context, "get_secret") is not None):
             frontend_url = context.get_secret("DEMOFORGE_FRONTEND_URL")
     except Exception:
         frontend_url = None
@@ -8525,16 +8541,16 @@ def _langfuse_user_context(
         if not user_email:
             # Try all email variants from context
             for attr in ("user_email", "userEmail", "user_email_id", "userEmailId", "email"):
-                em = getattr(context, attr, None)
+                em = _ctx_get(context, attr)
                 if isinstance(em, str) and em.strip():
                     user_email = em.strip()
                     break
         if not user_name:
-            nm = getattr(context, "user_name", None)
+            nm = _ctx_get(context, "user_name")
             if isinstance(nm, str) and nm.strip():
                 user_name = nm.strip()
         if user_id_val is None:
-            user_id_val = getattr(context, "user_id", None)
+            user_id_val = _ctx_get(context, "user_id")
 
     # Fallback for any anonymous user (no email resolved): synthesize a per-session
     # identity from session_id so distinct anonymous visitors stay distinct instead of
@@ -8559,7 +8575,7 @@ def _langfuse_user_context(
 
         # Fallback: check context object attributes
         if not session_id and context is not None:
-            session_id = getattr(context, "session_id", None) or getattr(context, "sessionId", None)
+            session_id = _ctx_get(context, "session_id") or _ctx_get(context, "sessionId")
 
         if isinstance(session_id, str) and session_id.strip():
             user_email = f"sess:{session_id.strip()}@ccexpress.gupshup.io"
@@ -8583,7 +8599,7 @@ def _langfuse_user_context(
                     if executing_user_id:
                         break
         if not executing_user_id and context is not None:
-            executing_user_id = getattr(context, "executing_user_id", None) or getattr(context, "executingUserId", None)
+            executing_user_id = _ctx_get(context, "executing_user_id") or _ctx_get(context, "executingUserId")
 
         if isinstance(executing_user_id, (str, int)) and str(executing_user_id).strip():
             user_email = f"exec:{str(executing_user_id).strip()}@ccexpress.gupshup.io"
@@ -8659,7 +8675,7 @@ def _debug_identity_param_keys(context, params: Optional[Dict[str, Any]] = None)
             for a in ("user_email", "user_id", "user_name", "session_id", "sessionId",
                       "executing_user_id", "executingUserId", "org_id", "project_id",
                       "tenant_id", "phone_number"):
-                v = getattr(context, a, None)
+                v = _ctx_get(context, a)
                 if v is not None:
                     ctx_attrs[a] = v
         payload = {
@@ -8706,7 +8722,7 @@ def _extract_real_session_id(context, params: Optional[Dict[str, Any]] = None) -
                     break
 
     if not session_id and context is not None:
-        session_id = getattr(context, "session_id", None) or getattr(context, "sessionId", None)
+        session_id = _ctx_get(context, "session_id") or _ctx_get(context, "sessionId")
 
     if isinstance(session_id, str) and session_id.strip():
         return session_id.strip()
@@ -8764,7 +8780,7 @@ def _extract_client_turn_number(context, params: Optional[Dict[str, Any]] = None
 
     if raw is None and context is not None:
         for key in _TURN_NUMBER_FIELD_CANDIDATES:
-            val = getattr(context, key, None)
+            val = _ctx_get(context, key)
             if val is not None:
                 raw = val
                 break
@@ -9311,17 +9327,13 @@ def kb_answer(parameters: object = None, context=None, correlation_id: Optional[
     # env-injected params value would otherwise shadow the actual user.
     # Note: SuperAgent sends email as user_email_id; check all variants.
     if not any(params.get(k) for k in ("user_email", "userEmail", "user_email_id", "userEmailId", "email", "email_id")):
-        ctx_email = getattr(context, "user_email", None) if context is not None else None
-        ctx_uid = getattr(context, "user_id", None) if context is not None else None
+        ctx_email = _ctx_get(context, "user_email") if context is not None else None
+        ctx_uid = _ctx_get(context, "user_id") if context is not None else None
         ctx_has_identity = bool(
             (isinstance(ctx_email, str) and ctx_email.strip())
             or (ctx_uid is not None and str(ctx_uid).strip())
         )
-        if not ctx_has_identity:
-            import os
-            env_email = os.getenv("USER_EMAIL")
-            if env_email:
-                params["user_email"] = env_email
+        # (no environment fallback: env access is not allowed in skills)
     if not query:
         raise ValueError("query is required")
     original_query = query  # preserve user's original (pre-translation) text for telemetry
