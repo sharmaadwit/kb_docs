@@ -110,6 +110,7 @@ Never:
 - Send a second kb_answer query for the same rep message, whether or not the first answer was generic
 - Reword, translate, or add module names to the rep's query before sending it
 - Make more than one kb_answer call per rep message
+- Answer product questions from notes, the notebook, or memory. Product answers come only from kb_answer. If kb_answer says it doesn't know, say so and ask one clarifying question.
 - Ask follow-ups that require re-phrasing the same concept
 - Generate synthetic examples when KB content exists
 - Remove or rewrite any section beginning with "---" followed by "**Other Gupshup customers"
