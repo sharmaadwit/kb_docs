@@ -3718,6 +3718,22 @@ CONCEPT_REGISTRY: List[Dict] = [
         "module": "Journey Builder",
     },
     {
+        "id": "bot_studio_loop_prevention",
+        "aliases": [
+            "prevent infinite loops", "infinite loops", "infinite loop",
+            "prevent loops", "stop loops", "loop detection", "loop exit",
+            "bot loop", "bot studio loop", "journey loop", "stuck in a loop",
+        ],
+        "keywords": ["infinite loop", "loop", "prevent loops", "loop prevention", "exit"],
+        "source_boosts": {
+            "consulting-loop-prevention.md": 6.0,
+        },
+        "source_penalties": {},
+        "display": "Preventing Infinite Loops in Bot Studio",
+        "page_display": "Preventing Infinite Loops in Bot Studio",
+        "module": "Bot Studio",
+    },
+    {
         "id": "journey_builder_setup",
         "aliases": [
             "journey builder setup", "whatsapp journey setup",
@@ -3725,7 +3741,7 @@ CONCEPT_REGISTRY: List[Dict] = [
             "multilingual journey setup", "prevent journey loops",
             "infinite loop journey", "build journey whatsapp",
             "journey language support", "journey setup guide",
-            "prevent infinite loops", "loop prevention journey",
+            "loop prevention journey",
             "building journeys for whatsapp", "building journeys on whatsapp",
             "help me build journeys", "build whatsapp journeys",
             "whatsapp journey components", "inbound customer journey",
@@ -4722,8 +4738,13 @@ def _translate_key_terms(query: str) -> str:
     text = query.lower()
     changed = False
     for term, replacement in _MULTILINGUAL_TERMS_SORTED:
-        if term in text:
-            text = text.replace(term, f" {replacement} ")
+        # Whole-word match only: a bare "bot" entry must not rewrite
+        # "robot" or "bottom".
+        # Plural forms ("webhooks", "recargas") still match.
+        pattern = r"(?<!\w)" + re.escape(term) + r"(?:es|s)?(?!\w)"
+        new_text, n = re.subn(pattern, f" {replacement} ", text)
+        if n:
+            text = new_text
             changed = True
     return re.sub(r"\s+", " ", text).strip() if changed else query.lower()
 
@@ -8951,10 +8972,21 @@ def _send_langfuse(
 ) -> Dict:
     trace_id = f"kb-{trace_name}-{uuid.uuid4().hex[:16]}"
     top_source = results[0].get("source") if results else None
+    # Replies that say the docs have no answer are not "answered", even when
+    # the text is not the literal "I don't know" fallback. Keep this list narrow:
+    # partial answers ("the docs don't explain X, but ...") must still count.
+    _no_doc_phrases = (
+        "i don't know",
+        "don't have specific documentation",
+        "do not have specific documentation",
+        "don't have documentation",
+        "do not have documentation",
+    )
+    _answer_lower = (answer or "").lower()
     answered = (
         bool(answer and answer.strip())
         and not clarification_asked
-        and "i don't know" not in answer.lower()
+        and not any(p in _answer_lower for p in _no_doc_phrases)
     )
     module_source = "explicit" if explicit_module != "General" else (
         "inferred_from_top_source" if top_source else "default"
