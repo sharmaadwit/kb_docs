@@ -1372,7 +1372,7 @@ CONCEPT_REGISTRY: List[Dict] = [
             # takes the -4.0 STRICT_SCOPED_MODULES cross-module penalty for
             # BizAI-routed queries (see _score_chunk) - this boost needs to
             # net positive after that penalty, not just be a normal boost.
-            "meta-business-agent": 7.0,
+            "meta-business-agent.md": 7.0,
             "bizai-overview": 5.0,
             "bizai-onboarding": 5.0,
             "bizai-api-endpoints": 4.0,
@@ -6886,6 +6886,17 @@ def _score_chunk(
                 score -= 4.0
         else:
             score -= 4.0
+
+    # Pricing-intent boost: a question about price/cost should favour the page
+    # whose filename is about pricing, not a general overview of the same product.
+    if re.search(r"\b(pricing|prices?|cost|costs|rates?|charges?|billing)\b", q) and "pricing" in source:
+        # Only when the query names the product this pricing page is about
+        # (e.g. "bizai" for bizai-pricing.md). Otherwise a SMS pricing question
+        # gets WhatsApp template pricing.
+        base = source.replace("\\", "/").rsplit("/", 1)[-1].lower().replace(".md", "")
+        product = [t for t in base.split("-") if t and t != "pricing"]
+        if product and all(t in q for t in product):
+            score += 2.0
 
     has_entity_boost = False
     for entity in entities:
